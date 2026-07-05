@@ -114,7 +114,9 @@ export function coloredGrade(score) {
 }
 
 export function terminalWidth(defaultWidth = 112) {
-  return clamp(process.stdout.columns || defaultWidth, 76, 140);
+  const envWidth = Number(process.env.COLUMNS);
+  const detectedWidth = Number.isFinite(process.stdout.columns) ? process.stdout.columns : envWidth;
+  return clamp(detectedWidth || defaultWidth, 76, 140);
 }
 
 export function rule(width = terminalWidth(), char = '-') {
@@ -152,6 +154,27 @@ export function table(columns, rows, options = {}) {
     const share = flexible.length ? Math.floor(extra / flexible.length) : 0;
     return Math.min(column.max || 999, minWidths[index] + share);
   });
+  const totalWidth = () => widths.reduce((sum, item) => sum + item, 0) + spacing;
+
+  if (totalWidth() > width) {
+    let deficit = totalWidth() - width;
+    const floors = columns.map((column, index) => column.floor ?? Math.min(widths[index], column.width ? 4 : minWidths[index]));
+
+    while (deficit > 0) {
+      const candidates = widths
+        .map((columnWidth, index) => ({ index, room: columnWidth - floors[index] }))
+        .filter((item) => item.room > 0)
+        .sort((a, b) => b.room - a.room);
+
+      if (!candidates.length) break;
+
+      for (const candidate of candidates) {
+        if (deficit <= 0) break;
+        widths[candidate.index] -= 1;
+        deficit -= 1;
+      }
+    }
+  }
 
   const renderCell = (value, column, index) => {
     const content = truncate(value ?? '', widths[index]);

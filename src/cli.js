@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 
 import fs from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
 import process from 'node:process';
 import { MODEL_CATALOG, USE_CASES } from './catalog.js';
 import { applyHardwareOverrides, detectHardware } from './hardware.js';
 import { recommendModels } from './scoring.js';
 import { renderCatalog, renderDashboard, renderDoctor, renderHelp, renderSystemPanel } from './ui.js';
 
-const VERSION = '0.1.0';
+const PACKAGE_JSON = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+const VERSION = PACKAGE_JSON.version || '0.0.0';
 
 function parseNumber(value, name) {
   const normalized = String(value).toLowerCase().replace(/gb|g|threads|thread|t/g, '');
@@ -46,6 +48,7 @@ function parseArgs(argv) {
     top: 12,
     sort: 'score',
     json: false,
+    showHostname: false,
     detectRuntimes: true,
     overrides: {},
   };
@@ -62,6 +65,8 @@ function parseArgs(argv) {
       options.command = 'version';
     } else if (arg === '--json') {
       options.json = true;
+    } else if (arg === '--show-hostname') {
+      options.showHostname = true;
     } else if (arg === '--no-color') {
       process.env.NO_COLOR = '1';
     } else if (arg === '--no-runtimes') {
@@ -118,6 +123,11 @@ async function loadProfile(path) {
 }
 
 function toJson(hardware, recommendations, options) {
+  const outputHardware = structuredClone(hardware);
+  if (!options.showHostname && outputHardware.os) {
+    outputHardware.os.hostname = '[redacted]';
+  }
+
   return JSON.stringify(
     {
       options: {
@@ -126,8 +136,9 @@ function toJson(hardware, recommendations, options) {
         contextTokens: options.contextTokens,
         top: options.top,
         sort: options.sort,
+        showHostname: options.showHostname,
       },
-      hardware,
+      hardware: outputHardware,
       recommendations,
       catalogSize: MODEL_CATALOG.length,
     },

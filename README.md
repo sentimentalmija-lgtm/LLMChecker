@@ -24,8 +24,8 @@ Requirements:
 Run from source:
 
 ```bash
-git clone https://github.com/SentimentalMija/LLMCheck.git
-cd LLMCheck
+git clone https://github.com/sentimentalmija-lgtm/LLMChecker.git
+cd LLMChecker
 npm test
 npm start
 ```
@@ -109,9 +109,12 @@ Options:
 --gpu <name>          Override primary GPU name
 --profile <file>      Load a hardware JSON profile
 --json                Print JSON instead of the console dashboard
+--show-hostname       Include the local hostname in JSON output
 --no-color            Disable ANSI colors
 --no-runtimes         Skip runtime command detection
 ```
+
+JSON output redacts the local hostname by default so command output can be shared more safely in issues or benchmark notes. Add `--show-hostname` when you need the exact machine name in automation.
 
 ## Scoring Model
 

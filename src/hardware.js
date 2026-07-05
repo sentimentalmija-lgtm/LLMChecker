@@ -41,6 +41,7 @@ function normalizeGpu(gpu) {
     vendor: gpu.vendor || inferVendor(gpu.name),
     memoryGb,
     driver: gpu.driver || '',
+    memoryEstimated: Boolean(gpu.memoryEstimated),
     sharedMemory: Boolean(gpu.sharedMemory),
     source: gpu.source || 'unknown',
   };
@@ -59,6 +60,7 @@ function mergeGpus(groups) {
       }
       if (gpu.memoryGb > existing.memoryGb) existing.memoryGb = gpu.memoryGb;
       if (!existing.driver && gpu.driver) existing.driver = gpu.driver;
+      existing.memoryEstimated = Boolean(existing.memoryEstimated && gpu.memoryEstimated);
       if (gpu.source === 'nvidia-smi') existing.source = gpu.source;
     }
   }
@@ -113,6 +115,7 @@ async function detectWindowsGpus() {
         vendor: inferVendor(item.Name),
         memoryGb: gbFromBytes(item.AdapterRAM),
         driver: item.DriverVersion || '',
+        memoryEstimated: true,
         source: 'win32-video',
       }));
   } catch {

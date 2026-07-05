@@ -1,0 +1,29 @@
+{
+  "os": {
+    "platform": "linux",
+    "release": "test",
+    "arch": "x64",
+    "hostname": "private-workstation"
+  },
+  "cpu": {
+    "model": "Fixture CPU",
+    "cores": 12
+  },
+  "memory": {
+    "totalGb": 32,
+    "freeGb": 24
+  },
+  "gpu": {
+    "totalVramGb": 12,
+    "gpus": [
+      {
+        "name": "NVIDIA RTX 3060",
+        "vendor": "NVIDIA",
+        "memoryGb": 12,
+        "source": "fixture"
+      }
+    ]
+  },
+  "runtimes": [],
+  "detectedAt": "2026-01-01T00:00:00.000Z"
+}

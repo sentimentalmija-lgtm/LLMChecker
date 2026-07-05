@@ -26,12 +26,12 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/SentimentalMija/LLMCheck.git"
+    "url": "git+https://github.com/sentimentalmija-lgtm/LLMChecker.git"
   },
   "bugs": {
-    "url": "https://github.com/SentimentalMija/LLMCheck/issues"
+    "url": "https://github.com/sentimentalmija-lgtm/LLMChecker/issues"
   },
-  "homepage": "https://github.com/SentimentalMija/LLMCheck#readme",
+  "homepage": "https://github.com/sentimentalmija-lgtm/LLMChecker#readme",
   "publishConfig": {
     "access": "public"
   },

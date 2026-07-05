@@ -62,12 +62,13 @@ export function renderHeader(options = {}) {
 
 export function renderSystemPanel(hardware) {
   const gpuLines = hardware.gpu.gpus.length
-    ? hardware.gpu.gpus.map((gpu, index) =>
-        label(
+    ? hardware.gpu.gpus.map((gpu, index) => {
+        const memory = `${formatGb(gpu.memoryGb)}${gpu.memoryEstimated ? ' estimated' : ''}`;
+        return label(
           index === 0 ? 'GPU' : `GPU ${index + 1}`,
-          `${gpu.name} (${gpu.vendor}, ${formatGb(gpu.memoryGb) || 'shared'}, ${gpu.source})`,
-        ),
-      )
+          `${gpu.name} (${gpu.vendor}, ${memory}, ${gpu.source})`,
+        );
+      })
     : [label('GPU', style.yellow('No dedicated GPU detected'))];
 
   const runtimeText = compactList(
@@ -87,6 +88,7 @@ export function renderSystemPanel(hardware) {
 }
 
 export function renderRecommendationTable(recommendations) {
+  const width = terminalWidth();
   const rows = recommendations.map((item, index) => ({
     rank: style.gray(String(index + 1).padStart(2, '0')),
     grade: coloredGrade(item.scores.total),
@@ -101,22 +103,37 @@ export function renderRecommendationTable(recommendations) {
     tags: item.model.useCases.slice(0, 3).join(', '),
   }));
 
-  return table(
-    [
-      { key: 'rank', label: '#', width: 3, align: 'right' },
-      { key: 'grade', label: 'G', width: 3 },
-      { key: 'score', label: 'Score', width: 7, align: 'right' },
-      { key: 'model', label: 'Model', min: 22, max: 34 },
-      { key: 'fit', label: 'Fit', width: 15 },
-      { key: 'quant', label: 'Quant', width: 8 },
-      { key: 'mode', label: 'Mode', width: 14 },
-      { key: 'memory', label: 'Memory', width: 9, align: 'right' },
-      { key: 'speed', label: 'Speed', width: 9, align: 'right' },
-      { key: 'context', label: 'Ctx', width: 6, align: 'right' },
-      { key: 'tags', label: 'Best for', min: 14, max: 24 },
-    ],
-    rows,
-  );
+  if (width < 90) {
+    return table(
+      [
+        { key: 'rank', label: '#', width: 3, align: 'right' },
+        { key: 'score', label: 'Score', width: 6, align: 'right' },
+        { key: 'model', label: 'Model', min: 16, max: 30, floor: 12 },
+        { key: 'quant', label: 'Quant', width: 7 },
+        { key: 'mode', label: 'Mode', width: 11 },
+        { key: 'memory', label: 'Memory', width: 8, align: 'right' },
+      ],
+      rows,
+      { width },
+    );
+  }
+
+  const columns = [
+    { key: 'rank', label: '#', width: 3, align: 'right' },
+    { key: 'grade', label: 'G', width: 3 },
+    { key: 'score', label: 'Score', width: 7, align: 'right' },
+    { key: 'model', label: 'Model', min: 18, max: 34, floor: 14 },
+    { key: 'fit', label: 'Fit', width: 13 },
+    { key: 'quant', label: 'Quant', width: 7 },
+    { key: 'mode', label: 'Mode', width: 12 },
+    { key: 'memory', label: 'Memory', width: 9, align: 'right' },
+  ];
+
+  if (width >= 104) columns.push({ key: 'speed', label: 'Speed', width: 9, align: 'right' });
+  if (width >= 114) columns.push({ key: 'context', label: 'Ctx', width: 6, align: 'right' });
+  if (width >= 126) columns.push({ key: 'tags', label: 'Best for', min: 12, max: 22, floor: 10 });
+
+  return table(columns, rows, { width });
 }
 
 export function renderTopCards(recommendations) {
@@ -136,6 +153,7 @@ export function renderTopCards(recommendations) {
 }
 
 export function renderDashboard(hardware, recommendations, options = {}) {
+  const tips = wrapText('Tip: run "llm-checker --use-case coding --context 32768" or "llm-checker doctor".', terminalWidth());
   const sections = [
     renderHeader(options),
     renderSystemPanel(hardware),
@@ -143,7 +161,7 @@ export function renderDashboard(hardware, recommendations, options = {}) {
     renderRecommendationTable(recommendations),
     style.bold('TOP PICKS'),
     renderTopCards(recommendations),
-    style.gray('Tip: run "llm-checker --use-case coding --context 32768" or "llm-checker doctor".'),
+    tips.map((line) => style.gray(line)).join('\n'),
   ];
   return sections.join('\n\n');
 }
@@ -178,6 +196,9 @@ export function renderDoctor(hardware, recommendations, options = {}) {
   const warnings = [];
   const usefulGpu = hardware.gpu.totalVramGb >= 4 || hardware.gpu.gpus.some((gpu) => gpu.sharedMemory && gpu.memoryGb >= 8);
   if (!usefulGpu) warnings.push('No LLM-capable GPU memory was detected. CPU mode will work, but larger models will be slow.');
+  if (hardware.gpu.gpus.some((gpu) => gpu.memoryEstimated)) {
+    warnings.push('GPU memory was reported by the operating system and may be an estimate. Use --vram to override it if needed.');
+  }
   if (hardware.memory.totalGb < 16) warnings.push('System RAM is below 16 GB. Prefer 1B-7B models and Q4 or smaller quantization.');
   if (!hardware.runtimes.length) warnings.push('No known local LLM runtime was detected. Install Ollama, llama.cpp, or LM Studio to run models.');
   if (!recommendations.some((item) => item.mode.fit && item.scores.total >= 70)) {
@@ -220,6 +241,7 @@ export function renderHelp() {
     '  --gpu <name>          Override primary GPU name',
     '  --profile <file>      Load a hardware JSON profile',
     '  --json                Print JSON instead of the console dashboard',
+    '  --show-hostname       Include the local hostname in JSON output',
     '  --no-color            Disable ANSI colors',
     '  --no-runtimes         Skip runtime command detection',
     '  -h, --help            Show help',
