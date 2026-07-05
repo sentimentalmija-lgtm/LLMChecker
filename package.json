@@ -1,0 +1,46 @@
+{
+  "name": "@sentimentalmija/llm-checker",
+  "version": "0.1.0",
+  "description": "A local console-based checker that recommends runnable LLMs for your machine.",
+  "type": "module",
+  "bin": {
+    "llm-checker": "src/cli.js",
+    "llmcheck": "src/cli.js"
+  },
+  "scripts": {
+    "start": "node src/cli.js",
+    "check": "node src/cli.js doctor --no-color",
+    "pack:check": "npm pack --dry-run",
+    "test": "node --test"
+  },
+  "keywords": [
+    "llm",
+    "local-ai",
+    "ollama",
+    "llama.cpp",
+    "gpu",
+    "vram",
+    "cli"
+  ],
+  "author": "SentimentalMija",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SentimentalMija/LLMCheck.git"
+  },
+  "bugs": {
+    "url": "https://github.com/SentimentalMija/LLMCheck/issues"
+  },
+  "homepage": "https://github.com/SentimentalMija/LLMCheck#readme",
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE"
+  ]
+}
